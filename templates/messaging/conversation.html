@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}{{ other_user.username }} — Messenger{% endblock %}
+{% block content %}
+<div style="max-width:1000px;margin:0 auto;height:calc(100vh - 56px);display:grid;grid-template-columns:360px 1fr;">
+
+    <!-- Sidebar -->
+    <div style="border-right:1px solid var(--border);background:var(--white);overflow-y:auto;">
+        <div style="padding:1rem;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:1.4rem;font-weight:800;">Chats</span>
+                <a href="{% url 'users:search' %}" style="width:32px;height:32px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:1rem;">✏️</a>
+            </div>
+        </div>
+
+        {% for item in conv_list %}
+        <a href="{% url 'messaging:conversation' pk=item.convo.pk %}"
+           style="text-decoration:none;display:flex;align-items:center;gap:0.75rem;padding:0.65rem 1rem;background:{% if item.convo.pk == conversation.pk %}var(--blue-light){% else %}transparent{% endif %};transition:background 0.15s;">
+            <div class="avatar av-lg" style="position:relative;">
+                {% if item.other.profile.avatar %}<img src="{{ item.other.profile.avatar.url }}" alt="">{% else %}{{ item.other.username|slice:':1'|upper }}{% endif %}
+                <span style="position:absolute;bottom:1px;right:1px;width:12px;height:12px;background:#31a24c;border:2px solid white;border-radius:50%;"></span>
+            </div>
+            <div style="flex:1;min-width:0;">
+                <div style="font-weight:{% if item.convo.pk == conversation.pk %}700{% else %}600{% endif %};font-size:0.93rem;color:{% if item.convo.pk == conversation.pk %}var(--blue){% else %}var(--text){% endif %};">
+                    {{ item.other.get_full_name|default:item.other.username }}
+                </div>
+                {% if item.last %}
+                <div style="font-size:0.83rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                    {% if item.last.sender == user %}You: {% endif %}{{ item.last.content }}
+                </div>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Chat window -->
+    <div style="display:flex;flex-direction:column;background:var(--white);">
+
+        <!-- Header -->
+        <div style="padding:0.75rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0.75rem;">
+            <a href="{% url 'users:profile' username=other_user.username %}" class="avatar av-md" style="position:relative;">
+                {% if other_user.profile.avatar %}<img src="{{ other_user.profile.avatar.url }}" alt="">{% else %}{{ other_user.username|slice:':1'|upper }}{% endif %}
+                <span style="position:absolute;bottom:0;right:0;width:10px;height:10px;background:#31a24c;border:2px solid white;border-radius:50%;"></span>
+            </a>
+            <div>
+                <a href="{% url 'users:profile' username=other_user.username %}" style="color:var(--text);text-decoration:none;font-weight:700;font-size:0.95rem;">
+                    {{ other_user.get_full_name|default:other_user.username }}
+                </a>
+                <div style="font-size:0.78rem;color:var(--muted);">Active now</div>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div id="chatbox" style="flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:0.5rem;">
+            <!-- Profile intro -->
+            <div style="text-align:center;margin-bottom:1.5rem;">
+                <div class="avatar av-xl" style="margin:0 auto 0.5rem;display:flex;">
+                    {% if other_user.profile.avatar %}<img src="{{ other_user.profile.avatar.url }}" alt="">{% else %}{{ other_user.username|slice:':1'|upper }}{% endif %}
+                </div>
+                <div style="font-weight:700;font-size:1rem;">{{ other_user.get_full_name|default:other_user.username }}</div>
+                <div style="color:var(--muted);font-size:0.83rem;">SocialBook</div>
+                <a href="{% url 'users:profile' username=other_user.username %}" class="btn btn-gray btn-sm" style="display:inline-flex;margin-top:0.5rem;">View Profile</a>
+            </div>
+
+            {% for msg in messages_qs %}
+            <div style="display:flex;{% if msg.sender == user %}justify-content:flex-end;{% else %}align-items:flex-end;gap:0.4rem;{% endif %}">
+                {% if msg.sender != user %}
+                <span class="avatar av-xs">
+                    {% if other_user.profile.avatar %}<img src="{{ other_user.profile.avatar.url }}" alt="">{% else %}{{ other_user.username|slice:':1'|upper }}{% endif %}
+                </span>
+                {% endif %}
+                <div style="max-width:65%;padding:0.6rem 0.9rem;border-radius:18px;font-size:0.92rem;word-break:break-word;
+                    {% if msg.sender == user %}
+                    background:var(--blue);color:#fff;border-bottom-right-radius:4px;
+                    {% else %}
+                    background:var(--bg);color:var(--text);border-bottom-left-radius:4px;
+                    {% endif %}">
+                    {{ msg.content }}
+                </div>
+            </div>
+            {% empty %}
+            <div style="text-align:center;color:var(--muted);font-size:0.88rem;padding:1rem 0;">
+                Say hello to {{ other_user.get_full_name|default:other_user.username }} 👋
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Message input -->
+        <div style="padding:0.75rem 1rem;border-top:1px solid var(--border);display:flex;align-items:center;gap:0.5rem;">
+            <form method="post" style="flex:1;display:flex;align-items:center;gap:0.5rem;">
+                {% csrf_token %}
+                <div style="flex:1;background:var(--bg);border-radius:50px;padding:0.5rem 1rem;display:flex;align-items:center;">
+                    <input type="text" name="content" id="msgInput" placeholder="Aa" autocomplete="off" required
+                           style="border:none;background:transparent;outline:none;width:100%;font-family:inherit;font-size:0.92rem;">
+                </div>
+                <button type="submit"
+                        style="background:none;border:none;cursor:pointer;font-size:1.3rem;color:var(--blue);padding:0.25rem;"
+                        title="Send">➤</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const box = document.getElementById('chatbox');
+    box.scrollTop = box.scrollHeight;
+    document.getElementById('msgInput').focus();
+</script>
+{% endblock %}

@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+{% block title %}SocialBook{% endblock %}
+{% block content %}
+<div class="page">
+<div class="three-col">
+
+<!-- LEFT SIDEBAR -->
+<aside class="sidebar hide-mobile">
+    <div style="padding:0.5rem 0;">
+        <a href="{% url 'users:profile' username=user.username %}" class="side-link">
+            <span class="avatar av-md">{% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.username|slice:':1'|upper }}{% endif %}</span>
+            <span>{{ user.get_full_name|default:user.username }}</span>
+        </a>
+        <a href="{% url 'users:search' %}" class="side-link"><span class="side-icon">👥</span><span>Find Friends</span></a>
+        <a href="{% url 'posts:group_list' %}" class="side-link"><span class="side-icon">🌐</span><span>Groups</span></a>
+        <a href="{% url 'messaging:inbox' %}" class="side-link"><span class="side-icon">💬</span><span>Messenger</span></a>
+        <a href="{% url 'stories:create' %}" class="side-link"><span class="side-icon">📖</span><span>Add Story</span></a>
+        <hr class="side-divider">
+        {% if user.is_staff %}<a href="{% url 'dashboard:home' %}" class="side-link"><span class="side-icon">⚙️</span><span>Admin Dashboard</span></a>{% endif %}
+        <a href="{% url 'users:logout' %}" class="side-link"><span class="side-icon">🚪</span><span>Log Out</span></a>
+    </div>
+</aside>
+
+<!-- MAIN FEED -->
+<main>
+    <!-- ── STORIES ROW ── -->
+    {% if story_groups or my_stories %}
+    <div class="card card-body" style="margin-bottom:0.75rem;">
+        <div style="display:flex;gap:0.75rem;overflow-x:auto;padding-bottom:0.25rem;">
+            <!-- Add story card -->
+            <a href="{% url 'stories:create' %}" style="text-decoration:none;flex-shrink:0;">
+                <div style="width:80px;text-align:center;">
+                    <div style="width:64px;height:64px;border-radius:50%;background:var(--bg);border:2px dashed var(--blue);display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin:0 auto 0.35rem;cursor:pointer;">+</div>
+                    <div style="font-size:0.72rem;color:var(--text);font-weight:600;line-height:1.2;">Create Story</div>
+                </div>
+            </a>
+            <!-- My stories -->
+            {% if my_stories %}
+            <a href="{% url 'stories:view' pk=my_stories.first.pk %}" style="text-decoration:none;flex-shrink:0;">
+                <div style="width:80px;text-align:center;">
+                    <div class="story-ring" style="width:70px;height:70px;margin:0 auto 0.35rem;">
+                        <span class="avatar" style="width:64px;height:64px;font-size:1.3rem;">
+                            {% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.username|slice:':1'|upper }}{% endif %}
+                        </span>
+                    </div>
+                    <div style="font-size:0.72rem;color:var(--text);font-weight:600;">Your Story</div>
+                </div>
+            </a>
+            {% endif %}
+            <!-- Other users' stories -->
+            {% for grp in story_groups %}
+            {% if grp.author != user %}
+            <a href="{% url 'stories:view' pk=grp.latest.pk %}" style="text-decoration:none;flex-shrink:0;">
+                <div style="width:80px;text-align:center;">
+                    <div class="story-ring" style="width:70px;height:70px;margin:0 auto 0.35rem;">
+                        <span class="avatar" style="width:64px;height:64px;font-size:1.3rem;">
+                            {% if grp.author.profile.avatar %}<img src="{{ grp.author.profile.avatar.url }}" alt="">{% else %}{{ grp.author.username|slice:':1'|upper }}{% endif %}
+                        </span>
+                    </div>
+                    <div style="font-size:0.72rem;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ grp.author.first_name|default:grp.author.username }}</div>
+                </div>
+            </a>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── COMPOSE CARD ── -->
+    <div class="card">
+        <div class="compose">
+            <div class="compose-row">
+                <a href="{% url 'users:profile' username=user.username %}" class="avatar av-md">
+                    {% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.username|slice:':1'|upper }}{% endif %}
+                </a>
+                <button class="compose-input" onclick="document.getElementById('postModal').classList.add('open')">
+                    What's on your mind, {{ user.first_name|default:user.username }}?
+                </button>
+            </div>
+            <div class="compose-divider"></div>
+            <div class="compose-actions">
+                <button class="compose-action" onclick="openPostModal('image')">📷 Photo/Video</button>
+                <button class="compose-action" onclick="openPostModal('feeling')">😊 Feeling/Activity</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── POSTS ── -->
+    {% for post in posts %}
+    <div class="card">
+        <div class="post-header">
+            <a href="{% url 'users:profile' username=post.author.username %}" class="avatar av-md">
+                {% if post.author.profile.avatar %}<img src="{{ post.author.profile.avatar.url }}" alt="">{% else %}{{ post.author.username|slice:':1'|upper }}{% endif %}
+            </a>
+            <div style="flex:1;">
+                <div class="post-meta-text"><a href="{% url 'users:profile' username=post.author.username %}">{{ post.author.get_full_name|default:post.author.username }}</a></div>
+                <div class="post-time">🌐 {{ post.created_at|timesince }} ago</div>
+            </div>
+            {% if post.author == user %}
+            <form method="post" action="{% url 'posts:delete_post' pk=post.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:1rem;" onclick="return confirm('Delete post?')">✕</button>
+            </form>
+            {% endif %}
+        </div>
+        {% if post.content %}<div class="post-content {% if post.content|length < 100 and not post.image %}large{% endif %}">{{ post.content }}</div>{% endif %}
+        {% if post.image %}<img src="{{ post.image.url }}" class="post-image" alt="">{% endif %}
+        <div class="post-stats">
+            <span>{% if post.get_likes_count > 0 %}👍❤️ {{ post.get_likes_count }}{% endif %}</span>
+            <span>{% if post.comments.count > 0 %}{{ post.comments.count }} comment{{ post.comments.count|pluralize }}{% endif %}</span>
+        </div>
+        <div class="post-actions">
+            <a href="{% url 'posts:like_post' pk=post.pk %}" class="post-action-btn {% if post.pk in liked_post_ids %}liked{% endif %}">👍 Like</a>
+            <a href="{% url 'posts:post_detail' pk=post.pk %}" class="post-action-btn">💬 Comment</a>
+            <a href="{% url 'posts:share_post' pk=post.pk %}" class="post-action-btn">↗️ Share</a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="card"><div class="empty-state"><div style="font-size:3rem;margin-bottom:0.5rem;">🌱</div><p class="fw-700">Welcome to SocialBook!</p><p class="text-muted mt-1">Follow people or create a post to fill your feed.</p><a href="{% url 'users:search' %}" class="btn btn-blue btn-sm" style="margin-top:0.75rem;display:inline-flex;">Find Friends</a></div></div>
+    {% endfor %}
+</main>
+
+<!-- RIGHT SIDEBAR -->
+<aside class="sidebar hide-mobile">
+    <div class="card card-body">
+        <div class="section-title mb-1">Your Groups</div>
+        {% for group in user.joined_groups.all|slice:":5" %}
+        <a href="{% url 'posts:group_detail' pk=group.pk %}" class="side-link" style="font-size:0.88rem;"><span class="side-icon">👥</span>{{ group.name }}</a>
+        {% empty %}
+        <p class="text-muted" style="font-size:0.85rem;padding:0.25rem;">No groups yet. <a href="{% url 'posts:create_group' %}" style="color:var(--blue);">Create one</a></p>
+        {% endfor %}
+    </div>
+</aside>
+
+</div>
+</div>
+
+<!-- ── POST MODAL ── -->
+<div class="modal-overlay" id="postModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal">
+        <div class="modal-header">
+            <div style="width:36px;"></div>
+            <div class="modal-title">Create post</div>
+            <button class="modal-close" onclick="document.getElementById('postModal').classList.remove('open')">✕</button>
+        </div>
+        <div style="padding:1rem;">
+            <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.75rem;">
+                <span class="avatar av-md">{% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.username|slice:':1'|upper }}{% endif %}</span>
+                <div><div class="fw-700">{{ user.get_full_name|default:user.username }}</div></div>
+            </div>
+            <form method="post" action="{% url 'posts:create_post' %}" enctype="multipart/form-data" id="postForm">
+                {% csrf_token %}
+                <input type="hidden" name="feeling_emoji" id="feeling_emoji_input">
+                <input type="hidden" name="feeling_label" id="feeling_label_input">
+                <input type="hidden" name="activity_emoji" id="activity_emoji_input">
+                <input type="hidden" name="activity_label" id="activity_label_input">
+
+                <textarea name="content" id="postContent" placeholder="What's on your mind?" style="width:100%;border:none;outline:none;font-size:1.1rem;resize:none;min-height:100px;font-family:inherit;margin-bottom:0.5rem;"></textarea>
+
+                <!-- Feeling display -->
+                <div id="feelingDisplay" style="display:none;background:var(--bg);border-radius:6px;padding:0.4rem 0.6rem;margin-bottom:0.5rem;font-size:0.88rem;color:var(--muted);">
+                    Selected: <span id="feelingText"></span> <button type="button" onclick="clearFeeling()" style="border:none;background:none;cursor:pointer;color:var(--red);">✕</button>
+                </div>
+
+                <!-- Feeling/Activity picker (hidden by default) -->
+                <div id="feelingPicker" style="display:none;border:1px solid var(--border);border-radius:8px;padding:0.75rem;margin-bottom:0.75rem;">
+                    <div style="font-weight:600;margin-bottom:0.5rem;font-size:0.9rem;">😊 How are you feeling?</div>
+                    <div class="feeling-grid" id="feelingGrid"></div>
+                    <div style="font-weight:600;margin:0.5rem 0;font-size:0.9rem;">✈️ What are you doing?</div>
+                    <div class="feeling-grid" id="activityGrid"></div>
+                </div>
+
+                <div style="border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.75rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.5rem;">
+                    <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-size:0.9rem;font-weight:600;flex:1;">
+                        <input type="file" name="image" accept="image/*" id="modalImg" style="display:none;">
+                        <span style="width:30px;height:30px;background:#45bd62;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:0.9rem;">📷</span>
+                        <span id="modalImgLabel">Add photo / video</span>
+                    </label>
+                    <button type="button" onclick="document.getElementById('feelingPicker').style.display=document.getElementById('feelingPicker').style.display==='none'?'block':'none'" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:0.3rem 0.6rem;cursor:pointer;font-size:0.85rem;">😊 Feeling</button>
+                </div>
+                <button type="submit" class="btn btn-blue btn-full" style="font-size:1rem;padding:0.7rem;">Post</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+const feelings = {{ feeling_choices|default:"[]"|safe }};
+const activities = {{ activity_choices|default:"[]"|safe }};
+// Convert Django tuples to JS
+const feelingData = [["😊","happy"],["😢","sad"],["😍","loved"],["🎉","celebrating"],["😎","cool"],["😴","tired"],["🤔","thoughtful"],["😤","frustrated"],["🙏","grateful"],["💪","motivated"],["😂","amused"],["😮","surprised"]];
+const activityData = [["✈️","travelling"],["🍽️","eating"],["📚","studying"],["🎮","gaming"],["🎵","listening to music"],["🏋️","working out"],["👨‍💻","coding"],["🎬","watching a movie"],["☕","having coffee"],["🌙","can't sleep"]];
+
+function buildGrid(data, gridId, inputId, labelId) {
+    const grid = document.getElementById(gridId);
+    grid.innerHTML = '';
+    data.forEach(([emoji, label]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'feeling-btn';
+        btn.innerHTML = `<span class="emoji">${emoji}</span>${label}`;
+        btn.onclick = () => {
+            grid.querySelectorAll('.feeling-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            document.getElementById(inputId).value = emoji;
+            document.getElementById(labelId).value = label;
+            updateFeelingDisplay();
+        };
+        grid.appendChild(btn);
+    });
+}
+
+function updateFeelingDisplay() {
+    const fe = document.getElementById('feeling_emoji_input').value;
+    const fl = document.getElementById('feeling_label_input').value;
+    const ae = document.getElementById('activity_emoji_input').value;
+    const al = document.getElementById('activity_label_input').value;
+    let text = '';
+    if (fe && fl) text += `feeling ${fe} ${fl}`;
+    if (ae && al) text += (text ? '  ·  ' : '') + `${ae} ${al}`;
+    if (text) {
+        document.getElementById('feelingDisplay').style.display = 'block';
+        document.getElementById('feelingText').textContent = text;
+    } else {
+        document.getElementById('feelingDisplay').style.display = 'none';
+    }
+}
+
+function clearFeeling() {
+    ['feeling_emoji_input','feeling_label_input','activity_emoji_input','activity_label_input'].forEach(id => document.getElementById(id).value = '');
+    document.querySelectorAll('.feeling-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('feelingDisplay').style.display = 'none';
+}
+
+function openPostModal(tab) {
+    document.getElementById('postModal').classList.add('open');
+    if (tab === 'image') document.getElementById('modalImg').click();
+    if (tab === 'feeling') document.getElementById('feelingPicker').style.display = 'block';
+}
+
+buildGrid(feelingData, 'feelingGrid', 'feeling_emoji_input', 'feeling_label_input');
+buildGrid(activityData, 'activityGrid', 'activity_emoji_input', 'activity_label_input');
+
+document.getElementById('modalImg').addEventListener('change', function() {
+    document.getElementById('modalImgLabel').textContent = this.files[0]?.name || 'Add photo / video';
+});
+</script>
+{% endblock %}

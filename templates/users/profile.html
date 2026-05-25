@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile_user.get_full_name|default:profile_user.username }} — SocialBook{% endblock %}
+{% block content %}
+<div style="background:#fff;border-bottom:1px solid var(--border);margin-bottom:0;">
+
+    <!-- Cover Photo -->
+    <div style="max-width:940px;margin:0 auto;position:relative;">
+        <div style="height:350px;background:linear-gradient(135deg,#1877f2 0%,#42b9f5 100%);border-radius:0 0 8px 8px;"></div>
+
+        <!-- Avatar overlapping cover -->
+        <div style="position:absolute;bottom:-28px;left:1.5rem;display:flex;align-items:flex-end;gap:1rem;">
+            <div class="avatar av-xxl" style="border:4px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.2);">
+                {% if profile.avatar %}<img src="{{ profile.avatar.url }}" alt="">{% else %}{{ profile_user.username|slice:':1'|upper }}{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Info Bar -->
+    <div style="max-width:940px;margin:0 auto;padding:2.5rem 1.5rem 1rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;">
+        <div>
+            <h1 style="font-size:1.75rem;font-weight:800;">{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+            <div style="color:var(--muted);font-size:0.9rem;margin-top:0.25rem;">{{ followers_count }} friend{{ followers_count|pluralize }}</div>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            {% if user == profile_user %}
+            <a href="{% url 'posts:create_post' %}" class="btn btn-blue btn-sm">➕ Add Post</a>
+            <a href="{% url 'users:edit_profile' username=user.username %}" class="btn btn-gray btn-sm">✏️ Edit profile</a>
+            {% else %}
+            <a href="{% url 'users:follow_toggle' username=profile_user.username %}" class="btn {% if is_following %}btn-gray{% else %}btn-blue{% endif %} btn-sm">
+                {% if is_following %}✓ Following{% else %}➕ Add Friend{% endif %}
+            </a>
+            <a href="{% url 'messaging:start_conversation' username=profile_user.username %}" class="btn btn-gray btn-sm">💬 Message</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div style="max-width:940px;margin:0 auto;border-top:1px solid var(--border);display:flex;padding:0 1rem;gap:0.25rem;">
+        <a href="#" class="nav-tab active" style="font-size:0.93rem;font-weight:600;height:48px;">Posts</a>
+        <a href="#" class="nav-tab" style="font-size:0.93rem;font-weight:600;height:48px;">About</a>
+        <a href="#" class="nav-tab" style="font-size:0.93rem;font-weight:600;height:48px;">Friends</a>
+        <a href="#" class="nav-tab" style="font-size:0.93rem;font-weight:600;height:48px;">Photos</a>
+    </div>
+</div>
+
+<!-- Profile Body -->
+<div class="page" style="max-width:940px;">
+    <div style="display:grid;grid-template-columns:360px 1fr;gap:1rem;align-items:start;">
+
+        <!-- LEFT: About card -->
+        <div>
+            <div class="card card-body">
+                <div class="section-title mb-1">Intro</div>
+                {% if profile.bio %}<p style="font-size:0.9rem;text-align:center;color:var(--text);margin-bottom:0.75rem;">{{ profile.bio }}</p>{% endif %}
+                {% if profile.location %}
+                <div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0;font-size:0.9rem;">📍 <span>Lives in <strong>{{ profile.location }}</strong></span></div>
+                {% endif %}
+                {% if profile.website %}
+                <div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0;font-size:0.9rem;">🔗 <a href="{{ profile.website }}" target="_blank" style="color:var(--blue);">{{ profile.website }}</a></div>
+                {% endif %}
+                <div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0;font-size:0.9rem;">👤 <span>{{ followers_count }} follower{{ followers_count|pluralize }} · {{ following_count }} following</span></div>
+                {% if user == profile_user %}
+                <a href="{% url 'users:edit_profile' username=user.username %}" class="btn btn-gray btn-sm btn-full mt-1">Edit details</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- RIGHT: Posts -->
+        <div>
+            {% for post in posts %}
+            <div class="card">
+                <div class="post-header">
+                    <span class="avatar av-md">{% if profile.avatar %}<img src="{{ profile.avatar.url }}" alt="">{% else %}{{ profile_user.username|slice:':1'|upper }}{% endif %}</span>
+                    <div style="flex:1;">
+                        <div class="fw-600" style="font-size:0.95rem;">{{ profile_user.get_full_name|default:profile_user.username }}</div>
+                        <div class="post-time">🌐 {{ post.created_at|timesince }} ago</div>
+                    </div>
+                    {% if user == profile_user %}
+                    <form method="post" action="{% url 'posts:delete_post' pk=post.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:1rem;" onclick="return confirm('Delete?')">✕</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% if post.content %}
+                <div class="post-content">{{ post.content }}</div>
+                {% endif %}
+                {% if post.image %}
+                <img src="{{ post.image.url }}" class="post-image" alt="">
+                {% endif %}
+                <div class="post-stats">
+                    <span>{% if post.get_likes_count > 0 %}👍 {{ post.get_likes_count }}{% endif %}</span>
+                    <span>{% if post.comments.count > 0 %}{{ post.comments.count }} comment{{ post.comments.count|pluralize }}{% endif %}</span>
+                </div>
+                <div class="post-actions">
+                    <a href="{% url 'posts:like_post' pk=post.pk %}" class="post-action-btn">👍 Like</a>
+                    <a href="{% url 'posts:post_detail' pk=post.pk %}" class="post-action-btn">💬 Comment</a>
+                    <button class="post-action-btn">↗️ Share</button>
+                </div>
+            </div>
+            {% empty %}
+            <div class="card"><div class="empty-state"><div class="empty-icon">📭</div><p>No posts yet.</p></div></div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

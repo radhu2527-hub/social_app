@@ -1,0 +1,54 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Posts{% endblock %}
+{% block page_title %}Post Management{% endblock %}
+{% block nav_posts %}active{% endblock %}
+
+{% block content %}
+<div class="db-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div class="db-card-title" style="margin:0;">All Posts ({{ posts.count }})</div>
+    <form method="get" style="display:flex;gap:0.5rem;">
+      <input type="text" name="q" value="{{ q }}" placeholder="Search content or author…" class="db-input" style="width:240px;">
+      <button type="submit" class="btn btn-blue">Search</button>
+      {% if q %}<a href="{% url 'dashboard:post_list' %}" class="btn btn-gray">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  <table class="db-table">
+    <thead>
+      <tr><th>#</th><th>Author</th><th>Content</th><th>Image</th><th>Likes</th><th>Comments</th><th>Date</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for post in posts %}
+      <tr>
+        <td style="color:var(--muted);font-size:0.8rem;">{{ post.pk }}</td>
+        <td>
+          <div style="font-weight:600;font-size:0.85rem;">@{{ post.author.username }}</div>
+        </td>
+        <td style="max-width:240px;">
+          <div style="font-size:0.83rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">{{ post.content|truncatechars:80 }}</div>
+        </td>
+        <td>
+          {% if post.image %}
+            <span class="badge badge-blue">📷 Yes</span>
+          {% else %}
+            <span style="color:var(--muted);font-size:0.78rem;">—</span>
+          {% endif %}
+        </td>
+        <td><span class="badge badge-red">❤️ {{ post.like_count }}</span></td>
+        <td><span class="badge badge-muted">💬 {{ post.comment_count }}</span></td>
+        <td style="font-size:0.78rem;color:var(--muted);">{{ post.created_at|date:"M d, Y" }}</td>
+        <td>
+          <form method="post" action="{% url 'dashboard:delete_post' pk=post.pk %}" onsubmit="return confirm('Delete this post?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-red" style="font-size:0.75rem;padding:0.3rem 0.6rem;">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--muted);">No posts found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

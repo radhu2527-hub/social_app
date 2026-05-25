@@ -1,0 +1,136 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+{% block nav_home %}active{% endblock %}
+
+{% block content %}
+<!-- Stat Cards -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Users</div>
+    <div class="stat-value" style="color:var(--blue);">{{ stats.total_users }}</div>
+    <div class="stat-sub">+{{ stats.new_users_week }} this week</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Posts</div>
+    <div class="stat-value" style="color:var(--green);">{{ stats.total_posts }}</div>
+    <div class="stat-sub">+{{ stats.posts_week }} this week</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Groups</div>
+    <div class="stat-value" style="color:var(--orange);">{{ stats.total_groups }}</div>
+    <div class="stat-sub">Communities</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Messages</div>
+    <div class="stat-value" style="color:#a78bfa);">{{ stats.total_messages }}</div>
+    <div class="stat-sub">Direct messages</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Stories</div>
+    <div class="stat-value" style="color:#f472b6;">{{ stats.active_stories }}</div>
+    <div class="stat-sub">Expire in 24h</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Likes</div>
+    <div class="stat-value" style="color:var(--red);">{{ stats.total_likes }}</div>
+    <div class="stat-sub">{{ stats.total_comments }} comments</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="two-col">
+  <div class="db-card">
+    <div class="db-card-title">Posts — Last 7 Days</div>
+    <div class="chart-bar-wrap" id="postChart"></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px;">
+      {% for label in labels %}
+      <div style="flex:1;text-align:center;font-size:0.7rem;color:var(--muted);">{{ label }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="db-card">
+    <div class="db-card-title">New Users — Last 7 Days</div>
+    <div class="chart-bar-wrap" id="userChart"></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px;">
+      {% for label in labels %}
+      <div style="flex:1;text-align:center;font-size:0.7rem;color:var(--muted);">{{ label }}</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Tables -->
+<div class="two-col">
+  <!-- Recent Users -->
+  <div class="db-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+      <div class="db-card-title" style="margin:0;">Recent Users</div>
+      <a href="{% url 'dashboard:user_list' %}" class="btn btn-gray">View all</a>
+    </div>
+    <table class="db-table">
+      <thead><tr><th>User</th><th>Joined</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for u in recent_users %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <div class="avatar-sm2">{{ u.username|slice:':1'|upper }}</div>
+              <div>
+                <div style="font-weight:600;font-size:0.85rem;">{{ u.username }}</div>
+                <div style="font-size:0.75rem;color:var(--muted);">{{ u.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-size:0.8rem;color:var(--muted);">{{ u.date_joined|date:"M d" }}</td>
+          <td>
+            {% if u.is_active %}<span class="badge badge-green">Active</span>
+            {% else %}<span class="badge badge-red">Inactive</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Recent Posts -->
+  <div class="db-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+      <div class="db-card-title" style="margin:0;">Recent Posts</div>
+      <a href="{% url 'dashboard:post_list' %}" class="btn btn-gray">View all</a>
+    </div>
+    <table class="db-table">
+      <thead><tr><th>Author</th><th>Content</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for post in recent_posts %}
+        <tr>
+          <td style="font-weight:600;font-size:0.85rem;">@{{ post.author.username }}</td>
+          <td style="font-size:0.82rem;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ post.content|truncatechars:60 }}</td>
+          <td style="font-size:0.78rem;color:var(--muted);">{{ post.created_at|date:"M d" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const postCounts = [{% for c in post_counts %}{{ c }},{% endfor %}];
+const userCounts = [{% for c in user_counts %}{{ c }},{% endfor %}];
+
+function drawChart(containerId, counts, color) {
+  const max = Math.max(...counts, 1);
+  const wrap = document.getElementById(containerId);
+  counts.forEach(c => {
+    const bar = document.createElement('div');
+    bar.className = 'chart-bar';
+    bar.style.background = color;
+    bar.style.height = (c / max * 56 + 4) + 'px';
+    bar.title = c;
+    wrap.appendChild(bar);
+  });
+}
+drawChart('postChart', postCounts, 'var(--green)');
+drawChart('userChart', userCounts, 'var(--blue)');
+</script>
+{% endblock %}

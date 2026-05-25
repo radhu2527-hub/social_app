@@ -1,0 +1,42 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Groups{% endblock %}
+{% block page_title %}Group Management{% endblock %}
+{% block nav_groups %}active{% endblock %}
+
+{% block content %}
+<div class="db-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div class="db-card-title" style="margin:0;">All Groups ({{ groups.count }})</div>
+    <a href="{% url 'posts:create_group' %}" class="btn btn-blue">+ Create Group</a>
+  </div>
+
+  <table class="db-table">
+    <thead>
+      <tr><th>#</th><th>Name</th><th>Created By</th><th>Members</th><th>Posts</th><th>Created</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for group in groups %}
+      <tr>
+        <td style="color:var(--muted);font-size:0.8rem;">{{ group.pk }}</td>
+        <td>
+          <div style="font-weight:600;font-size:0.88rem;">{{ group.name }}</div>
+          {% if group.description %}<div style="font-size:0.75rem;color:var(--muted);">{{ group.description|truncatechars:50 }}</div>{% endif %}
+        </td>
+        <td style="font-size:0.85rem;">{% if group.created_by %}@{{ group.created_by.username }}{% else %}<span style="color:var(--muted);">—</span>{% endif %}</td>
+        <td><span class="badge badge-blue">👥 {{ group.member_count }}</span></td>
+        <td><span class="badge badge-green">📝 {{ group.post_count }}</span></td>
+        <td style="font-size:0.78rem;color:var(--muted);">{{ group.created_at|date:"M d, Y" }}</td>
+        <td>
+          <form method="post" action="{% url 'dashboard:delete_group' pk=group.pk %}" onsubmit="return confirm('Delete group {{ group.name }}?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-red" style="font-size:0.75rem;padding:0.3rem 0.6rem;">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted);">No groups yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

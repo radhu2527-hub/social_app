@@ -1,0 +1,67 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Stories{% endblock %}
+{% block page_title %}Story Management{% endblock %}
+{% block nav_stories %}active{% endblock %}
+
+{% block content %}
+<div class="db-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div class="db-card-title" style="margin:0;">All Stories ({{ stories.count }})</div>
+    <div style="font-size:0.82rem;color:var(--muted);">Stories auto-delete after 24h via Celery scheduler</div>
+  </div>
+
+  <table class="db-table">
+    <thead>
+      <tr><th>#</th><th>Author</th><th>Type</th><th>Text</th><th>Views</th><th>Created</th><th>Expires</th><th>Status</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for story in stories %}
+      <tr>
+        <td style="color:var(--muted);font-size:0.8rem;">{{ story.pk }}</td>
+        <td style="font-weight:600;font-size:0.85rem;">@{{ story.author.username }}</td>
+        <td>
+          {% if story.image %}<span class="badge badge-blue">📷 Photo</span>
+          {% else %}<span class="badge badge-orange">💬 Text</span>{% endif %}
+        </td>
+        <td style="font-size:0.82rem;color:var(--muted);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          {{ story.text|default:"—" }}
+        </td>
+        <td><span class="badge badge-muted">👁️ {{ story.view_count }}</span></td>
+        <td style="font-size:0.78rem;color:var(--muted);">{{ story.created_at|date:"M d, H:i" }}</td>
+        <td style="font-size:0.78rem;color:var(--muted);">{{ story.expires_at|date:"M d, H:i" }}</td>
+        <td>
+          {% if story.expires_at > now %}
+            <span class="badge badge-green">● Active</span>
+          {% else %}
+            <span class="badge badge-red">Expired</span>
+          {% endif %}
+        </td>
+        <td>
+          <form method="post" action="{% url 'dashboard:delete_story' pk=story.pk %}" onsubmit="return confirm('Delete this story?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-red" style="font-size:0.75rem;padding:0.3rem 0.6rem;">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--muted);">No stories yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="db-card" style="margin-top:1rem;">
+  <div class="db-card-title">🕐 Celery Scheduler Info</div>
+  <p style="font-size:0.88rem;color:var(--muted);line-height:1.6;">
+    The <code style="background:var(--hover);padding:0.1rem 0.4rem;border-radius:4px;color:var(--blue);">delete_expired_stories</code> task runs automatically every <strong style="color:var(--text);">10 minutes</strong> via Celery Beat.
+    It deletes all stories where <code style="background:var(--hover);padding:0.1rem 0.4rem;border-radius:4px;color:var(--blue);">expires_at &lt;= now()</code>.
+    Make sure Redis and Celery Beat are running for this to work in production.
+  </p>
+  <div style="margin-top:0.75rem;font-size:0.82rem;color:var(--muted);">
+    Run commands: &nbsp;
+    <code style="background:var(--hover);padding:0.15rem 0.5rem;border-radius:4px;color:var(--green);">celery -A socialapp worker --loglevel=info</code>
+    &nbsp; and &nbsp;
+    <code style="background:var(--hover);padding:0.15rem 0.5rem;border-radius:4px;color:var(--green);">celery -A socialapp beat --loglevel=info</code>
+  </div>
+</div>
+{% endblock %}

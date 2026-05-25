@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Groups — SocialBook{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="two-col-left" style="max-width:1000px;margin:0 auto;">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="card">
+                <div class="section-header">
+                    <span class="section-title">Groups</span>
+                    <a href="{% url 'posts:create_group' %}" class="btn btn-outline-blue btn-sm">+ Create</a>
+                </div>
+                <div style="padding:0 0.5rem 0.75rem;">
+                    <a href="{% url 'posts:group_list' %}" class="side-link active"><span class="side-icon">📰</span>Your feed</a>
+                    <a href="{% url 'posts:create_group' %}" class="side-link"><span class="side-icon">➕</span>Create new Group</a>
+                    <hr class="side-divider">
+                    <div style="padding:0.25rem 0.75rem;font-weight:700;font-size:0.9rem;color:var(--text);">Groups you've joined</div>
+                    {% for g in my_groups %}
+                    <a href="{% url 'posts:group_detail' pk=g.pk %}" class="side-link" style="font-size:0.9rem;">
+                        <span class="side-icon">👥</span>{{ g.name }}
+                    </a>
+                    {% empty %}
+                    <p style="padding:0.35rem 0.75rem;font-size:0.85rem;color:var(--muted);">No groups joined yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main>
+            <div class="section-header" style="padding:0 0 0.75rem;"><span class="section-title">Discover Groups</span></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0.75rem;">
+                {% for group in groups %}
+                <div class="card" style="overflow:hidden;">
+                    {% if group.cover_image %}
+                    <img src="{{ group.cover_image.url }}" style="width:100%;height:130px;object-fit:cover;" alt="">
+                    {% else %}
+                    <div style="width:100%;height:130px;background:linear-gradient(135deg,#1877f2,#42b9f5);display:flex;align-items:center;justify-content:center;font-size:2.5rem;">👥</div>
+                    {% endif %}
+                    <div style="padding:0.75rem;">
+                        <div class="fw-700" style="font-size:0.95rem;">{{ group.name }}</div>
+                        <div style="color:var(--muted);font-size:0.82rem;margin-top:0.2rem;">{{ group.get_members_count }} member{{ group.get_members_count|pluralize }}</div>
+                        {% if group.description %}<div style="color:var(--muted);font-size:0.82rem;margin-top:0.25rem;">{{ group.description|truncatechars:60 }}</div>{% endif %}
+                        <a href="{% url 'posts:group_detail' pk=group.pk %}" class="btn btn-gray btn-sm btn-full mt-1">View Group</a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="card" style="grid-column:1/-1;"><div class="empty-state"><div class="empty-icon">👥</div><p>No groups yet. <a href="{% url 'posts:create_group' %}" style="color:var(--blue);">Create one!</a></p></div></div>
+                {% endfor %}
+            </div>
+        </main>
+    </div>
+</div>
+{% endblock %}

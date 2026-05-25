@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Create Group — SocialBook{% endblock %}
+{% block content %}
+<div class="page" style="max-width:700px;">
+    <div style="display:grid;grid-template-columns:240px 1fr;gap:1rem;align-items:start;">
+        <div class="card card-body">
+            <div class="section-title mb-1">Create Group</div>
+            <p style="font-size:0.85rem;color:var(--muted);">Groups are where you connect with people who share your interests.</p>
+        </div>
+        <div class="card card-body">
+            <div class="section-title mb-2">Group info</div>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label">Group Name</label>
+                    <input type="text" name="name" class="form-control" placeholder="Enter group name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Privacy</label>
+                    <div style="display:flex;gap:0.75rem;">
+                        <div style="flex:1;border:2px solid var(--blue);border-radius:8px;padding:0.75rem;cursor:pointer;">
+                            <div class="fw-700">🌐 Public</div>
+                            <div style="font-size:0.8rem;color:var(--muted);">Anyone can see the group</div>
+                        </div>
+                        <div style="flex:1;border:1px solid var(--border);border-radius:8px;padding:0.75rem;cursor:pointer;opacity:0.6;">
+                            <div class="fw-700">🔒 Private</div>
+                            <div style="font-size:0.8rem;color:var(--muted);">Only members can see</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" placeholder="What is this group about?" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cover Photo (optional)</label>
+                    <input type="file" name="cover_image" accept="image/*" class="form-control">
+                </div>
+                <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+                    <button type="submit" class="btn btn-blue">Create Group</button>
+                    <a href="{% url 'posts:group_list' %}" class="btn btn-gray">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}{{ story.author.username }}'s Story{% endblock %}
+{% block extra_css %}
+<style>
+  .story-viewer {
+    position: fixed; inset: 0; background: #000;
+    display: flex; align-items: center; justify-content: center; z-index: 999;
+  }
+  .story-box {
+    position: relative; width: 100%; max-width: 420px; height: 100vh; max-height: 750px;
+    border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  .story-bg { width:100%; height:100%; object-fit:cover; display:block; }
+  .story-text-bg {
+    width:100%; height:100%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.8rem; font-weight:800; color:#fff;
+    text-align:center; padding:2rem; word-break:break-word;
+  }
+  .story-overlay {
+    position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, transparent 30%, transparent 70%, rgba(0,0,0,0.5) 100%);
+    padding:1rem;
+  }
+  .story-progress { height:3px; background:rgba(255,255,255,0.4); border-radius:2px; overflow:hidden; }
+  .story-progress-fill { height:100%; background:#fff; animation: drain {{ story_duration }}s linear forwards; }
+  @keyframes drain { from{width:100%} to{width:0%} }
+  .story-author { display:flex; align-items:center; gap:0.6rem; }
+  .story-close { width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.2);border:none;cursor:pointer;color:#fff;font-size:1.1rem;display:flex;align-items:center;justify-content:center;text-decoration:none; }
+  .story-nav { position:absolute; top:50%; transform:translateY(-50%); display:flex; justify-content:space-between; width:100%; padding:0 0.5rem; pointer-events:none; }
+  .story-nav a { pointer-events:all; width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-size:1.2rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="story-viewer">
+  <div class="story-box">
+    {% if story.image %}
+      <img src="{{ story.image.url }}" class="story-bg" alt="Story">
+    {% else %}
+      <div class="story-text-bg" style="background:{{ story.bg_color }};">{{ story.text }}</div>
+    {% endif %}
+
+    <div class="story-overlay">
+      <!-- Top bar -->
+      <div>
+        <div class="story-progress mb-1"><div class="story-progress-fill" style="animation-duration:5s;"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="story-author">
+            <a href="{% url 'users:profile' username=story.author.username %}" class="avatar av-sm">
+              {% if story.author.profile.avatar %}<img src="{{ story.author.profile.avatar.url }}" alt="">{% else %}{{ story.author.username|slice:':1'|upper }}{% endif %}
+            </a>
+            <div>
+              <div style="font-weight:700;color:#fff;font-size:0.9rem;">{{ story.author.get_full_name|default:story.author.username }}</div>
+              <div style="font-size:0.72rem;color:rgba(255,255,255,0.75);">{{ story.time_left }}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            {% if story.author == user %}
+            <form method="post" action="{% url 'stories:delete' pk=story.pk %}" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="story-close" onclick="return confirm('Delete this story?')" title="Delete">🗑️</button>
+            </form>
+            {% endif %}
+            <a href="{% url 'core:feed' %}" class="story-close" title="Close">✕</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom info -->
+      <div>
+        {% if story.image and story.text %}
+          <div style="color:#fff;font-size:1.2rem;font-weight:700;text-align:center;margin-bottom:0.5rem;text-shadow:0 1px 4px rgba(0,0,0,0.6);">{{ story.text }}</div>
+        {% endif %}
+        {% if story.author == user %}
+          <div style="color:rgba(255,255,255,0.8);font-size:0.82rem;text-align:center;">👁️ {{ view_count }} view{{ view_count|pluralize }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Prev / Next -->
+    <div class="story-nav">
+      <span></span>
+      {% if next_story %}
+      <a href="{% url 'stories:view' pk=next_story.pk %}" title="Next">›</a>
+      {% else %}
+      <a href="{% url 'core:feed' %}" title="Back to feed">✓</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<script>
+  // Auto-advance after 5 seconds
+  setTimeout(() => {
+    {% if next_story %}
+      window.location.href = "{% url 'stories:view' pk=next_story.pk %}";
+    {% else %}
+      window.location.href = "{% url 'core:feed' %}";
+    {% endif %}
+  }, 5000);
+</script>
+{% endblock %}

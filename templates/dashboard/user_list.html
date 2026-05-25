@@ -1,0 +1,80 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Users{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block nav_users %}active{% endblock %}
+
+{% block content %}
+<div class="db-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div class="db-card-title" style="margin:0;">All Users ({{ users.count }})</div>
+    <form method="get" style="display:flex;gap:0.5rem;">
+      <input type="text" name="q" value="{{ q }}" placeholder="Search username or email…" class="db-input" style="width:220px;">
+      <button type="submit" class="btn btn-blue">Search</button>
+      {% if q %}<a href="{% url 'dashboard:user_list' %}" class="btn btn-gray">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  <table class="db-table">
+    <thead>
+      <tr>
+        <th>#</th><th>User</th><th>Email</th><th>Posts</th>
+        <th>Joined</th><th>Status</th><th>Role</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td style="color:var(--muted);font-size:0.8rem;">{{ u.pk }}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <div class="avatar-sm2">{% if u.profile.avatar %}<img src="{{ u.profile.avatar.url }}" alt="">{% else %}{{ u.username|slice:':1'|upper }}{% endif %}</div>
+            <div>
+              <div style="font-weight:600;font-size:0.88rem;">{{ u.username }}</div>
+              <div style="font-size:0.75rem;color:var(--muted);">{{ u.get_full_name }}</div>
+            </div>
+          </div>
+        </td>
+        <td style="font-size:0.82rem;color:var(--muted);">{{ u.email }}</td>
+        <td style="font-size:0.85rem;">{{ u.post_count }}</td>
+        <td style="font-size:0.78rem;color:var(--muted);">{{ u.date_joined|date:"M d, Y" }}</td>
+        <td>
+          {% if u.is_active %}<span class="badge badge-green">Active</span>
+          {% else %}<span class="badge badge-red">Inactive</span>{% endif %}
+        </td>
+        <td>
+          {% if u.is_superuser %}<span class="badge badge-orange">Superuser</span>
+          {% elif u.is_staff %}<span class="badge badge-blue">Staff</span>
+          {% else %}<span class="badge badge-muted">User</span>{% endif %}
+        </td>
+        <td>
+          <div style="display:flex;gap:0.3rem;flex-wrap:wrap;">
+            <form method="post" action="{% url 'dashboard:toggle_active' pk=u.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn {% if u.is_active %}btn-gray{% else %}btn-green{% endif %}" style="font-size:0.75rem;padding:0.3rem 0.55rem;">
+                {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+              </button>
+            </form>
+            {% if not u.is_superuser %}
+            <form method="post" action="{% url 'dashboard:toggle_staff' pk=u.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-gray" style="font-size:0.75rem;padding:0.3rem 0.55rem;">
+                {% if u.is_staff %}Revoke Staff{% else %}Make Staff{% endif %}
+              </button>
+            </form>
+            {% endif %}
+            {% if u != request.user %}
+            <form method="post" action="{% url 'dashboard:delete_user' pk=u.pk %}" onsubmit="return confirm('Delete @{{ u.username }}? This cannot be undone.');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-red" style="font-size:0.75rem;padding:0.3rem 0.55rem;">Delete</button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--muted);">No users found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Create Post — SocialBook{% endblock %}
+{% block content %}
+<div class="page" style="max-width:560px;">
+  <div class="card">
+    <div class="modal-header" style="border-radius:8px 8px 0 0;">
+      <a href="{% url 'core:feed' %}" style="width:36px;height:36px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;text-decoration:none;">←</a>
+      <div class="modal-title">Create post</div>
+      <div style="width:36px;"></div>
+    </div>
+    <div style="padding:1rem;">
+      <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.75rem;">
+        <span class="avatar av-md">{% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.username|slice:':1'|upper }}{% endif %}</span>
+        <div class="fw-700">{{ user.get_full_name|default:user.username }}</div>
+      </div>
+      <form method="post" action="{% url 'posts:create_post' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="feeling_emoji"  id="feeling_emoji_input">
+        <input type="hidden" name="feeling_label"  id="feeling_label_input">
+        <input type="hidden" name="activity_emoji" id="activity_emoji_input">
+        <input type="hidden" name="activity_label" id="activity_label_input">
+
+        <textarea name="content" placeholder="What's on your mind?" style="width:100%;border:none;outline:none;font-size:1.1rem;resize:none;min-height:120px;font-family:inherit;margin-bottom:0.5rem;"></textarea>
+
+        <div id="feelingDisplay" style="display:none;background:var(--bg);border-radius:6px;padding:0.4rem 0.6rem;margin-bottom:0.5rem;font-size:0.88rem;color:var(--muted);">
+          Selected: <span id="feelingText"></span>
+          <button type="button" onclick="clearFeeling()" style="border:none;background:none;cursor:pointer;color:var(--red);">✕</button>
+        </div>
+
+        <!-- Feeling/Activity picker -->
+        <div id="feelingPicker" style="display:none;border:1px solid var(--border);border-radius:8px;padding:0.75rem;margin-bottom:0.75rem;">
+          <div style="font-weight:600;margin-bottom:0.4rem;font-size:0.9rem;">😊 How are you feeling?</div>
+          <div class="feeling-grid" id="feelingGrid"></div>
+          <div style="font-weight:600;margin:0.5rem 0 0.4rem;font-size:0.9rem;">✈️ What are you doing?</div>
+          <div class="feeling-grid" id="activityGrid"></div>
+        </div>
+
+        <div style="border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.75rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.5rem;">
+          <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-size:0.9rem;font-weight:600;flex:1;">
+            <input type="file" name="image" accept="image/*" id="imgInput" style="display:none;">
+            <span style="width:30px;height:30px;background:#45bd62;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:0.9rem;">📷</span>
+            <span id="imgLabel">Add photo / video</span>
+          </label>
+          <button type="button" onclick="togglePicker()" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:0.3rem 0.6rem;cursor:pointer;font-size:0.85rem;">😊 Feeling</button>
+        </div>
+        <button type="submit" class="btn btn-blue btn-full" style="font-size:1rem;padding:0.7rem;">Post</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+const feelingData  = [["😊","happy"],["😢","sad"],["😍","loved"],["🎉","celebrating"],["😎","cool"],["😴","tired"],["🤔","thoughtful"],["😤","frustrated"],["🙏","grateful"],["💪","motivated"],["😂","amused"],["😮","surprised"]];
+const activityData = [["✈️","travelling"],["🍽️","eating"],["📚","studying"],["🎮","gaming"],["🎵","listening to music"],["🏋️","working out"],["👨‍💻","coding"],["🎬","watching a movie"],["☕","having coffee"],["🌙","can't sleep"]];
+
+function buildGrid(data, gridId, emojiId, labelId) {
+  const grid = document.getElementById(gridId);
+  data.forEach(([e, l]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'feeling-btn';
+    btn.innerHTML = `<span class="emoji">${e}</span>${l}`;
+    btn.onclick = () => {
+      grid.querySelectorAll('.feeling-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById(emojiId).value = e;
+      document.getElementById(labelId).value = l;
+      updateDisplay();
+    };
+    grid.appendChild(btn);
+  });
+}
+function updateDisplay() {
+  const fe=document.getElementById('feeling_emoji_input').value, fl=document.getElementById('feeling_label_input').value;
+  const ae=document.getElementById('activity_emoji_input').value, al=document.getElementById('activity_label_input').value;
+  let t = '';
+  if (fe&&fl) t += `feeling ${fe} ${fl}`;
+  if (ae&&al) t += (t?' · ':'')+`${ae} ${al}`;
+  if (t) { document.getElementById('feelingDisplay').style.display='block'; document.getElementById('feelingText').textContent=t; }
+  else document.getElementById('feelingDisplay').style.display='none';
+}
+function clearFeeling() {
+  ['feeling_emoji_input','feeling_label_input','activity_emoji_input','activity_label_input'].forEach(id=>document.getElementById(id).value='');
+  document.querySelectorAll('.feeling-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('feelingDisplay').style.display='none';
+}
+function togglePicker() {
+  const p = document.getElementById('feelingPicker');
+  p.style.display = p.style.display==='none' ? 'block' : 'none';
+}
+buildGrid(feelingData, 'feelingGrid', 'feeling_emoji_input', 'feeling_label_input');
+buildGrid(activityData, 'activityGrid', 'activity_emoji_input', 'activity_label_input');
+document.getElementById('imgInput').addEventListener('change', function(){
+  document.getElementById('imgLabel').textContent = this.files[0]?.name || 'Add photo / video';
+});
+</script>
+{% endblock %}

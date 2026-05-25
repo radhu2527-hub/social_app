@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Post — SocialBook{% endblock %}
+{% block content %}
+<div class="page" style="max-width:680px;">
+    <div class="card">
+        <div class="post-header">
+            <a href="{% url 'users:profile' username=post.author.username %}" class="avatar av-md">
+                {% if post.author.profile.avatar %}<img src="{{ post.author.profile.avatar.url }}" alt="">{% else %}{{ post.author.username|slice:':1'|upper }}{% endif %}
+            </a>
+            <div style="flex:1;">
+                <div class="post-meta-text">
+                    <a href="{% url 'users:profile' username=post.author.username %}">{{ post.author.get_full_name|default:post.author.username }}</a>
+                </div>
+                <div class="post-time">🌐 {{ post.created_at|date:"M d, Y · H:i" }}</div>
+            </div>
+        </div>
+        {% if post.content %}<div class="post-content">{{ post.content }}</div>{% endif %}
+        {% if post.image %}<img src="{{ post.image.url }}" class="post-image" alt="">{% endif %}
+
+        <div class="post-stats">
+            <span>{% if post.get_likes_count > 0 %}👍❤️ {{ post.get_likes_count }}{% endif %}</span>
+            <span>{% if post.comments.count > 0 %}{{ post.comments.count }} comment{{ post.comments.count|pluralize }}{% endif %}</span>
+        </div>
+        <div class="post-actions">
+            <a href="{% url 'posts:like_post' pk=post.pk %}" class="post-action-btn {% if is_liked %}liked{% endif %}">👍 Like</a>
+            <button class="post-action-btn">💬 Comment</button>
+            <button class="post-action-btn">↗️ Share</button>
+        </div>
+
+        <!-- Comments -->
+        <div style="padding:0.75rem 1rem;">
+            {% for comment in post.comments.all %}
+            <div style="display:flex;gap:0.6rem;margin-bottom:0.6rem;align-items:flex-start;">
+                <a href="{% url 'users:profile' username=comment.author.username %}" class="avatar av-sm">
+                    {% if comment.author.profile.avatar %}<img src="{{ comment.author.profile.avatar.url }}" alt="">{% else %}{{ comment.author.username|slice:':1'|upper }}{% endif %}
+                </a>
+                <div style="background:var(--bg);border-radius:18px;padding:0.5rem 0.85rem;max-width:85%;">
+                    <a href="{% url 'users:profile' username=comment.author.username %}" style="color:var(--text);text-decoration:none;font-weight:700;font-size:0.88rem;">{{ comment.author.get_full_name|default:comment.author.username }}</a>
+                    <p style="font-size:0.9rem;margin-top:0.1rem;">{{ comment.content }}</p>
+                </div>
+            </div>
+            {% empty %}
+            <p style="text-align:center;color:var(--muted);font-size:0.88rem;padding:0.5rem 0;">Be the first to comment.</p>
+            {% endfor %}
+
+            <!-- Comment input -->
+            <form method="post" style="display:flex;gap:0.6rem;align-items:center;margin-top:0.75rem;">
+                {% csrf_token %}
+                <span class="avatar av-sm">{% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.username|slice:':1'|upper }}{% endif %}</span>
+                <div style="flex:1;background:var(--bg);border-radius:50px;padding:0.5rem 1rem;display:flex;align-items:center;">
+                    <input type="text" name="content" placeholder="Write a comment..." required style="border:none;background:transparent;outline:none;width:100%;font-family:inherit;font-size:0.9rem;">
+                </div>
+                <button type="submit" class="btn btn-blue btn-sm">↵</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

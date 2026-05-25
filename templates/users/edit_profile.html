@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile — SocialBook{% endblock %}
+{% block content %}
+<div class="page" style="max-width:800px;">
+    <div style="display:grid;grid-template-columns:220px 1fr;gap:1rem;align-items:start;">
+        <div class="card card-body">
+            <div class="section-title mb-1">Settings</div>
+            <a href="#" class="side-link" style="background:var(--blue-light);color:var(--blue);">👤 Edit profile</a>
+            <a href="/password-reset/" class="side-link">🔒 Change password</a>
+        </div>
+        <div class="card card-body">
+            <div class="section-title mb-2">Edit profile</div>
+            <form method="post" action="{% url 'users:edit_profile' username=user.username %}" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                <!-- Current avatar preview -->
+                {% if user.profile.avatar %}
+                <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem;padding:0.75rem;background:var(--bg);border-radius:8px;">
+                    <span class="avatar av-lg"><img src="{{ user.profile.avatar.url }}" alt=""></span>
+                    <div><div style="font-weight:600;font-size:0.9rem;">Current photo</div><div style="font-size:0.8rem;color:var(--muted);">Upload a new one below to change</div></div>
+                </div>
+                {% endif %}
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                    <div class="form-group">
+                        <label class="form-label">First Name</label>
+                        <input type="text" name="first_name" value="{{ u_form.first_name.value|default:'' }}" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" name="last_name" value="{{ u_form.last_name.value|default:'' }}" class="form-control">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" value="{{ u_form.email.value|default:'' }}" class="form-control" required>
+                </div>
+                <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;">
+                <div class="form-group">
+                    <label class="form-label">Bio</label>
+                    <textarea name="bio" class="form-control" rows="3" placeholder="Tell people about yourself...">{{ p_form.bio.value|default:'' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Profile Photo</label>
+                    <input type="file" name="avatar" accept="image/*" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Location</label>
+                    <input type="text" name="location" value="{{ p_form.location.value|default:'' }}" class="form-control" placeholder="City, Country">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Website</label>
+                    <input type="url" name="website" value="{{ p_form.website.value|default:'' }}" class="form-control" placeholder="https://yourwebsite.com">
+                </div>
+                <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+                    <button type="submit" class="btn btn-blue">Save changes</button>
+                    <a href="{% url 'users:profile' username=user.username %}" class="btn btn-gray">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
